@@ -60,6 +60,18 @@ func New[From, To comparable](
 	return m, nil
 }
 
+func MustNew[From, To comparable](
+	values ...any,
+) *Mapper[From, To] {
+	m, err := New[From, To](values...)
+
+	if err != nil {
+		panic(err)
+	}
+
+	return m
+}
+
 func (m *Mapper[From, To]) To(from From) (To, error) {
 	if to, ok := m.to[from]; ok {
 		return to, nil

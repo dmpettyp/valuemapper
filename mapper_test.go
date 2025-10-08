@@ -400,3 +400,90 @@ func TestEmptyMapper(t *testing.T) {
 		}
 	})
 }
+
+// TestMustNew tests the MustNew function with various scenarios
+func TestMustNew(t *testing.T) {
+	t.Run("create empty mapper", func(t *testing.T) {
+		m := MustNew[string, int]()
+		if m == nil {
+			t.Fatal("expected mapper to be non-nil")
+		}
+	})
+
+	t.Run("create mapper with valid pairs", func(t *testing.T) {
+		m := MustNew[string, int]("a", 1, "b", 2, "c", 3)
+		if m == nil {
+			t.Fatal("expected mapper to be non-nil")
+		}
+
+		// Verify all mappings work
+		val, err := m.To("a")
+		if err != nil || val != 1 {
+			t.Errorf("expected To('a') = 1, got %d (err: %v)", val, err)
+		}
+
+		key, err := m.From(2)
+		if err != nil || key != "b" {
+			t.Errorf("expected From(2) = 'b', got %s (err: %v)", key, err)
+		}
+	})
+
+	t.Run("different types", func(t *testing.T) {
+		m := MustNew[int, string](1, "one", 2, "two", 3, "three")
+
+		val, err := m.To(2)
+		if err != nil || val != "two" {
+			t.Errorf("expected To(2) = 'two', got %s (err: %v)", val, err)
+		}
+
+		key, err := m.From("three")
+		if err != nil || key != 3 {
+			t.Errorf("expected From('three') = 3, got %d (err: %v)", key, err)
+		}
+	})
+
+	t.Run("panic on odd number of arguments", func(t *testing.T) {
+		defer func() {
+			if r := recover(); r == nil {
+				t.Error("expected panic for odd number of arguments")
+			}
+		}()
+		MustNew[string, int]("a", 1, "b")
+	})
+
+	t.Run("panic on invalid key type", func(t *testing.T) {
+		defer func() {
+			if r := recover(); r == nil {
+				t.Error("expected panic for invalid key type")
+			}
+		}()
+		MustNew[string, int](123, 1)
+	})
+
+	t.Run("panic on invalid value type", func(t *testing.T) {
+		defer func() {
+			if r := recover(); r == nil {
+				t.Error("expected panic for invalid value type")
+			}
+		}()
+		MustNew[string, int]("a", "invalid")
+	})
+
+	t.Run("panic on duplicate key", func(t *testing.T) {
+		defer func() {
+			if r := recover(); r == nil {
+				t.Error("expected panic for duplicate key")
+			}
+		}()
+		MustNew[string, int]("a", 1, "a", 2)
+	})
+
+	t.Run("panic on duplicate value", func(t *testing.T) {
+		defer func() {
+			if r := recover(); r == nil {
+				t.Error("expected panic for duplicate value")
+			}
+		}()
+		MustNew[string, int]("a", 1, "b", 1)
+	})
+}
